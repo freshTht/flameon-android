@@ -31,6 +31,8 @@ class TorchController(
             else {
                 cameraManager.setTorchMode(torchCameraId!!, value)
             }
+//            onTorchModeChanged(value)           // TODO: remove this debug code
+
             _isOn = value
         }
 
@@ -48,9 +50,7 @@ class TorchController(
                     }
                     _torchStrength = value
                 }
-                else {
-//                    TODO: handle this
-                }
+//                onTorchStrengthChanged(value)   // TODO: remove this debug code
             }
         }
 

@@ -69,23 +69,39 @@ fun RayEffectSlider(
     }
 
     // Animated Values
-    val animatedStrengthRatio by animateFloatAsState(
+    val animStrengthRatio by animateFloatAsState(
         targetValue = when {
             isOn -> strengthRatio.coerceAtLeast(0.01f)
             else -> 0f
         }
     )
-    val animToggleOffset by animateFloatAsState(
+    val animIsOn by animateFloatAsState(
         targetValue = when {
             isOn -> 1f
             else -> 0f
+        }
+    )
+    val animDragging by animateFloatAsState(
+        targetValue = when {
+            isDragging -> 1f
+            else -> 0f
+        },
+        finishedListener = {
+            if (!isDragging) {
+                // Reset everything
+                _touchRadius = Float.NaN
+//                handleRadius = minRadius + ((maxRadius - minRadius) * (_internalValue.toFloat() / maxTorchStrength.toFloat()))
+                handleRadius = handleRadius
+                    .coerceAtLeast(minRadius)
+                    .coerceAtMost(maxRadius)
+            }
         }
     )
 
     // TODO: optimize by removing animateFloatAsState()
     val animBaseRayAlpha by animateFloatAsState(
         targetValue = when {
-            isOn -> 0.3f + (animatedStrengthRatio * 0.7f)
+            isOn -> 0.3f + (animStrengthRatio * 0.7f)
             else -> 0f
         },
     )
@@ -96,21 +112,38 @@ fun RayEffectSlider(
 //        }
 //    )
 //    val animBaseRayScale = rayScaleOff + ((rayScaleOn - rayScaleOff) * animToggleOffset)
-    val animBaseRayScale = animToggleOffset
-    val animInnerRayScale = animToggleOffset
-    val animHandleScale = 1f + ((1f - animToggleOffset) * 0.1f)
+    val animBaseRayScale = animIsOn
+    val animInnerRayScale = animIsOn
 
-    val animHandleAlpha by animateFloatAsState(
-        targetValue = when {
-            !isOn -> 0f
-            isDragging -> 0.5f
-            else -> 0.1f
+    val animHandleAlpha = animIsOn * (0.1f + (0.4f * animDragging))
+//    val animHandleAlpha by animateFloatAsState(
+//        targetValue = when {
+//            !isOn -> 0f
+//            isDragging -> 0.5f
+//            else -> 0.1f
+//        }
+//    )
+
+//    val animHandleScale = 1f + ((1f - animIsOn) * 0.1f)
+//    val animHandleRadius by animateFloatAsState(
+//        targetValue = handleRadius * animHandleScale
+//    )
+    val throttledHandleRadius =
+        if (handleRadius > maxRadius) {
+            maxRadius + ((handleRadius - maxRadius) / 5f)
         }
-    )
+        else {
+            handleRadius
+        }
 
-    val animHandleRadius by animateFloatAsState(
-        targetValue = handleRadius * animHandleScale
-    )
+    val animHandleRadius =
+        if (!isDragging && throttledHandleRadius > maxRadius) {
+            // already stopped dragging
+            maxRadius + (animDragging * (throttledHandleRadius - maxRadius))
+        }
+        else {
+            throttledHandleRadius
+        }
 
     // Canvas Debug Texts
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)  // We can disable implicit caching since we will cache in DrawWithCache
@@ -139,9 +172,10 @@ fun RayEffectSlider(
                     },
                     onDragEnd = {
                         isDragging = false
-                        _touchRadius = Float.NaN
 
-                        handleRadius = minRadius + ((maxRadius - minRadius) * (_internalValue.toFloat() / maxTorchStrength.toFloat()))
+                        // Moved to animateState
+//                        _touchRadius = Float.NaN
+//                        handleRadius = minRadius + ((maxRadius - minRadius) * (_internalValue.toFloat() / maxTorchStrength.toFloat()))
                     },
                     onDrag = { change, dragAmount ->
                         _touchOffsetX = change.position.x
@@ -171,7 +205,7 @@ fun RayEffectSlider(
             },
     ) {
         val baseRadius = maxRadius * animBaseRayScale
-        val innerRadius = minRadius + ((maxRadius - minRadius) * animatedStrengthRatio)
+        val innerRadius = minRadius + ((maxRadius - minRadius) * animStrengthRatio)
         val animatedInnerRadius = innerRadius * animInnerRayScale
 
         if (enableDebugText) {
