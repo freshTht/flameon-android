@@ -48,11 +48,11 @@ fun FlashlightScreen() {
     var enableHaptic = true
 
     var isOn by remember { mutableStateOf(false) }
-    var torchStrength by remember { mutableStateOf(0) }
+    var torchStrength by remember { mutableStateOf<Int?>(0) }
 
     var torchController by remember { mutableStateOf<TorchController?>(null) }
 
-    var maxTorchStrength = torchController?.maxTorchStrength ?: 0
+    var maxTorchStrength = torchController?.maxTorchStrength
 
     var haptic = when {
         enableHaptic -> LocalHapticFeedback.current
@@ -177,15 +177,22 @@ fun FlashlightScreen() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("torchCameraId: ${torchController?.torchCameraId}")
-                    Text("torchStrength: $torchStrength / $maxTorchStrength")
-                    Slider(
-                        value = torchStrength.toFloat(),
-                        steps = (maxTorchStrength - 1).coerceAtLeast(0),
-                        valueRange = 0f..maxTorchStrength.toFloat(),
-                        onValueChange = {
-                            torchController?.torchStrength = it.roundToInt()
+
+                    // TODO: improve null handling
+                    torchStrength?.let { torchStrength ->
+                        maxTorchStrength?.let { maxTorchStrength ->
+                            Text("torchStrength: $torchStrength / $maxTorchStrength")
+
+                            Slider(
+                                value = torchStrength.toFloat(),
+                                steps = (maxTorchStrength - 1).coerceAtLeast(0),
+                                valueRange = 0f..maxTorchStrength.toFloat(),
+                                onValueChange = {
+                                    torchController?.torchStrength = it.roundToInt()
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
         }

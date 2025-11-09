@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,8 +32,8 @@ fun RayEffectSlider(
     isOn: Boolean,
     toggleButtonSize: Dp,
 
-    torchStrength: Int,  // TODO: rename to be generic
-    maxTorchStrength: Int,      // TODO: rename to be generic
+    torchStrength: Int?,  // TODO: rename to be generic
+    maxTorchStrength: Int?,      // TODO: rename to be generic
     onChange: (Int) -> Unit,
 
     modifier: Modifier = Modifier,
@@ -45,7 +44,9 @@ fun RayEffectSlider(
     val rayColor = MaterialTheme.colorScheme.primary
     val dragHandleColor = MaterialTheme.colorScheme.primary
 
-    val strengthRatio = torchStrength.toFloat() / maxTorchStrength
+    val safeTorchStrength = torchStrength ?: 1
+    val safeMaxTorchStrength = maxTorchStrength ?: 2
+    val strengthRatio = safeTorchStrength.toFloat() / safeMaxTorchStrength.toFloat()
 
     // Calculations
     var minRadius by remember { mutableFloatStateOf(0f) }
@@ -64,9 +65,10 @@ fun RayEffectSlider(
 
     var isDragging by remember { mutableStateOf(false) }
 
-    LaunchedEffect(torchStrength, maxTorchStrength) {
-        handleRadius = minRadius + ((maxRadius - minRadius) * strengthRatio)
-    }
+    // TODO: commented out due to performance issue on Pixel (45 torch levels, trigger more)
+//    LaunchedEffect(torchStrength, maxTorchStrength) {
+//        handleRadius = minRadius + ((maxRadius - minRadius) * strengthRatio)
+//    }
 
     // Animated Values
     val animStrengthRatio by animateFloatAsState(
@@ -167,16 +169,8 @@ fun RayEffectSlider(
 
                 interceptOutOfBoundsChildEvents = true
                 detectDragGestures (
-                    onDragStart = {
-                        isDragging = true
-                    },
-                    onDragEnd = {
-                        isDragging = false
-
-                        // Moved to animateState
-//                        _touchRadius = Float.NaN
-//                        handleRadius = minRadius + ((maxRadius - minRadius) * (_internalValue.toFloat() / maxTorchStrength.toFloat()))
-                    },
+                    onDragStart = { isDragging = true },
+                    onDragEnd = { isDragging = false },
                     onDrag = { change, dragAmount ->
                         _touchOffsetX = change.position.x
                         _touchOffsetY = change.position.y
@@ -192,7 +186,7 @@ fun RayEffectSlider(
                             _internalValueOffset = ((handleRadius - minRadius) / (maxRadius - minRadius))
                                 .coerceIn(0f, 1f)
 
-                            val newHandleValue = (_internalValueOffset * maxTorchStrength).roundToInt()
+                            val newHandleValue = (_internalValueOffset * safeMaxTorchStrength).roundToInt()
                             if (newHandleValue != _internalValue) {
                                 _internalValue = newHandleValue
                                 onChange(newHandleValue)
