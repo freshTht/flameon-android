@@ -3,6 +3,7 @@ package com.sullivan496.apps.jstorm.screen.flashlight
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -21,8 +23,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +34,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.sullivan496.apps.jstorm.R
+import com.sullivan496.apps.jstorm.navigation.Screens
 import com.sullivan496.apps.jstorm.ui.flashlight.RayEffectSlider
 import com.sullivan496.apps.jstorm.utils.TorchController
 import kotlin.math.roundToInt
@@ -41,7 +46,9 @@ fun CameraCharacteristics?.isBackFacing(): Boolean =
     this?.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
 
 @Composable
-fun FlashlightScreen() {
+fun FlashlightScreen(
+    backStack: SnapshotStateList<Any>,
+) {
     var enableDebugUi by remember { mutableStateOf(false) }
 
     // TODO: revise this logic (maybe allow in settings?)
@@ -75,7 +82,9 @@ fun FlashlightScreen() {
         )
     }
 
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -158,6 +167,18 @@ fun FlashlightScreen() {
                             }
                         )
                         enableDebugUi = value
+                    },
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_debug_ui_toggle),
+                        contentDescription = "Flashlight Toggle",
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        backStack.add(Screens.Settings)
                     },
                 ) {
                     Icon(
