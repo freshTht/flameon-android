@@ -15,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,9 +66,9 @@ fun RayEffectSlider(
 
     var isDragging by remember { mutableStateOf(false) }
 
-    LaunchedEffect(torchStrength, maxTorchStrength) {
-        handleRadius = minRadius + ((maxRadius - minRadius) * strengthRatio)
-    }
+//    LaunchedEffect(torchStrength, maxTorchStrength) {
+//        handleRadius = minRadius + ((maxRadius - minRadius) * strengthRatio)
+//    }
 
     // Animated Values
     val animStrengthRatio by animateFloatAsState(
@@ -90,7 +92,6 @@ fun RayEffectSlider(
             if (!isDragging) {
                 // Reset everything
                 _touchRadius = Float.NaN
-//                handleRadius = minRadius + ((maxRadius - minRadius) * (_internalValue.toFloat() / maxTorchStrength.toFloat()))
                 handleRadius = handleRadius
                     .coerceAtLeast(minRadius)
                     .coerceAtMost(maxRadius)
@@ -99,35 +100,11 @@ fun RayEffectSlider(
     )
 
     // TODO: optimize by removing animateFloatAsState()
-    val animBaseRayAlpha by animateFloatAsState(
-        targetValue = when {
-            isOn -> 0.3f + (animStrengthRatio * 0.7f)
-            else -> 0f
-        },
-    )
-//    val animBaseRayScale by animateFloatAsState(
-//        targetValue = when {
-//            isOn -> 1f
-//            else -> 0.75f
-//        }
-//    )
-//    val animBaseRayScale = rayScaleOff + ((rayScaleOn - rayScaleOff) * animToggleOffset)
+    val animBaseRayAlpha = animIsOn * (0.2f + (animStrengthRatio * 0.6f))
     val animBaseRayScale = animIsOn
     val animInnerRayScale = animIsOn
 
     val animHandleAlpha = animIsOn * (0.1f + (0.4f * animDragging))
-//    val animHandleAlpha by animateFloatAsState(
-//        targetValue = when {
-//            !isOn -> 0f
-//            isDragging -> 0.5f
-//            else -> 0.1f
-//        }
-//    )
-
-//    val animHandleScale = 1f + ((1f - animIsOn) * 0.1f)
-//    val animHandleRadius by animateFloatAsState(
-//        targetValue = handleRadius * animHandleScale
-//    )
     val throttledHandleRadius =
         if (handleRadius > maxRadius) {
             maxRadius + ((handleRadius - maxRadius) / 5f)
@@ -140,6 +117,10 @@ fun RayEffectSlider(
         if (!isDragging && throttledHandleRadius > maxRadius) {
             // already stopped dragging
             maxRadius + (animDragging * (throttledHandleRadius - maxRadius))
+        }
+        else if (!isDragging) {
+            val animHandleScale = 1f + ((1f - animIsOn) * 0.1f)
+            handleRadius * animHandleScale
         }
         else {
             throttledHandleRadius
@@ -229,10 +210,8 @@ fun RayEffectSlider(
             drawCircle(
                 radius = baseRadius,
                 brush = Brush.radialGradient(
-                    listOf(
-                        rayColor.copy(alpha = animBaseRayAlpha),
-                        rayColor.copy(alpha = 0f)
-                    ),
+                    0f to rayColor.copy(alpha = animBaseRayAlpha),
+                    0.9f to rayColor.copy(alpha = 0f),
                     radius = baseRadius,
                 )
             )
@@ -244,27 +223,30 @@ fun RayEffectSlider(
                 radius = animatedInnerRadius,
                 brush = Brush.radialGradient(
                     0f to rayColor.copy(alpha = 0.5f),
-                    1f to rayColor.copy(alpha = 0f),
+                    0.9f to rayColor.copy(alpha = 0f),
                     radius = animatedInnerRadius,
                 ),
             )
 
         }
         if (animHandleRadius > 0f) {
+            val diameter = 2 * Math.PI.toFloat() * animHandleRadius
+            val dashLength = diameter * 0.12f
+            val dashGap = diameter * 0.08f
+
             // Draggable Handle
             drawCircle(
                 radius = animHandleRadius,
                 style = Stroke(
                     width = 3.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(
+                        intervals = floatArrayOf(dashLength, dashGap),
+                        phase = dashLength * 0f,
+                    ),
+                    cap = StrokeCap.Round,
                 ),
                 color = dragHandleColor.copy(alpha = animHandleAlpha),
             )
         }
-
-//        drawLine(
-//            color = dragHandleColor.copy(alpha = 0.2f),
-//            start = center,
-//            end = Offset(_touchOffsetX, _touchOffsetY),
-//        )
     }
 }
